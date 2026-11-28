@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 import joblib
 import pandas as pd
 from fastapi import FastAPI
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 # Load the current Stage 4 champion model (v2).
@@ -53,6 +53,7 @@ if not logger.handlers:
 
 # Request schema with automatic validation.
 class PredictionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     pm25_today: float = Field(..., le=550)
     wind_kmph: float
     humidity_pct: float

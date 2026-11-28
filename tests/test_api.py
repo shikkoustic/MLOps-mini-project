@@ -49,3 +49,12 @@ def test_valid_prediction_returns_prediction():
     assert response.status_code == 200
     assert "prediction" in response.json()
     assert isinstance(response.json()["prediction"], (int, float))
+
+
+def test_unexpected_field_returns_422():
+    payload = valid_payload()
+    payload["extra_field"] = "not_allowed"
+
+    response = client.post("/predict", json=payload)
+
+    assert response.status_code == 422
