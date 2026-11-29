@@ -30,3 +30,17 @@ jobs:
 
       - name: Build Docker image
         run: docker build -t mp128-api:1.0 .
+
+      - name: Smoke-test Docker container
+        run: |
+          docker run -d --name mp128-api-test -p 8000:8000 mp128-api:1.0
+          trap 'docker logs mp128-api-test || true; docker rm -f mp128-api-test || true' EXIT
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent http://localhost:8000/health; then
+              echo "API health check passed"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "API did not become healthy in time"
+          exit 1
