@@ -44,3 +44,36 @@ jobs:
           done
           echo "API did not become healthy in time"
           exit 1
+
+      - name: Create temporary Kubernetes cluster
+        uses: helm/kind-action@v1.12.0
+
+      - name: Load Docker image into Kind
+        run: kind load docker-image mp128-api:1.0
+
+      - name: Deploy Kubernetes manifests
+        run: kubectl apply -f k8s/
+
+      - name: Verify two Kubernetes replicas
+        run: |
+          kubectl rollout status deployment/mp128-api --timeout=180s
+          kubectl get deployment mp128-api
+          kubectl get pods -l app=mp128-api
+          READY=$(kubectl get deployment mp128-api -o jsonpath='{.status.readyReplicas}')
+          test "$READY" = "2"
+
+      - name: Verify Kubernetes Service health
+        run: |
+          kubectl port-forward service/mp128-svc 8080:80 >/tmp/mp128-port-forward.log 2>&1 &
+          PF_PID=$!
+          trap 'kill "$PF_PID" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8080/health; then
+              echo "Kubernetes Service health check passed"
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/mp128-port-forward.log
+          echo "Kubernetes Service did not become healthy in time"
+          exit 1
