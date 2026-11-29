@@ -49,7 +49,7 @@ jobs:
         uses: helm/kind-action@v1.12.0
 
       - name: Load Docker image into Kind
-        run: kind load docker-image mp128-api:1.0
+        run: kind load docker-image mp128-api:1.0 --name chart-testing
 
       - name: Deploy Kubernetes manifests
         run: kubectl apply -f k8s/
